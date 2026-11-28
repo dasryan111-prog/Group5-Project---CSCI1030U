@@ -22,6 +22,34 @@ class Inventory:
             return 0
         return 1 + self.count_items(index + 1)
 
+    def recommend_item(self, current_health, max_health=100):
+        '''
+        Greedy strategy:
+        Recommend the healing item that restores the
+        greatest useful amount of health.
+        Done in O(n)
+        '''
+
+        missing_health = max_health - current_health
+
+        if missing_health <= 0:
+            return None
+
+        best_item = None
+        best_value = 0
+
+        for item in self.items:
+            if item.item_type == "healing":
+
+                # Only count healing that is actually useful
+                useful_value = min(item.value, missing_health)
+
+                if useful_value > best_value:
+                    best_value = useful_value
+                    best_item = item
+
+        return best_item
+
     # Displays all items in the inventory
     def display_inventory(self):
         if self.count_items() == 0:
@@ -40,7 +68,7 @@ class Inventory:
     # Loads inventory data from a dictionary
     def from_dict(self, data):
         self.items = []
-        for item_data in data["items"]:
+        for item_data in data.get("items",[]):
             item = Item("", "", "", 0)
             item.from_dict(item_data)
             self.items.append(item)

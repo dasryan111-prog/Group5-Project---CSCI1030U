@@ -2,74 +2,74 @@ import argparse
 import os
 from player import Player
 from item import Item
+
 player = Player()
 
 """
 Entry point for the group project.
-`python main.py` must run your project at every milestone, so keep this file working
-from Milestone 1 onward. Replace the placeholder below with your own core loop.
+`python main.py` runs the single-player Mansion Explorer game.
 """
 
 # Rooms
 rooms = {
-    "entrance":{
+    "entrance": {
         "north": "foyer",
     },
     "foyer": {
         "north": "lounge",
         "south": "entrance",
         "east": "kitchen",
-        "west": "bedroom"
+        "west": "bedroom",
     },
     "lounge": {
         "north": "bathroom",
-        "south": "foyer"
+        "south": "foyer",
     },
     "kitchen": {
         "east": "dining_room",
-        "west": "foyer"
+        "west": "foyer",
     },
     "bedroom": {
         "east": "foyer",
-        "west": "closet"
+        "west": "closet",
     },
     "bathroom": {
         "north": "dark_room",
-        "south": "lounge"
+        "south": "lounge",
     },
     "dining_room": {
         "north": "library",
         "south": "theatre",
         "east": "office",
-        "west": "kitchen"
+        "west": "kitchen",
     },
     "closet": {
-        "east": "bedroom"
+        "east": "bedroom",
     },
-    # This is a trap room - entering should result in an instant loss
+    # Trap room - entering results in an instant loss
     "dark_room": {
-        "south": "bathroom"
+        "south": "bathroom",
     },
     "library": {
         "north": "tunnel",
-        "south": "dining_room"
+        "south": "dining_room",
     },
     "theatre": {
-        "north": "dining_room"
+        "north": "dining_room",
     },
-    # This is another trap room - entering will result in an instant loss
+    # Trap room - entering results in an instant loss
     "office": {
-        "west": "dining_room"
+        "west": "dining_room",
     },
-    # This is the exit - entering will win the game
+    # Exit - entering wins the game
     "tunnel": {
-        "south": "library"
-    }
+        "south": "library",
+    },
 }
 
 items = {
     "health_potion": Item("health_potion", "Restores 25 health.", "healing", 25),
-    "sword": Item("sword", "A sharp sword that increases damage.", "weapon", 5)
+    "sword": Item("sword", "A sharp sword that increases damage.", "weapon", 5),
 }
 
 room_items = {
@@ -85,8 +85,9 @@ room_items = {
     "library": ["health_potion"],
     "theatre": [],
     "office": [],
-    "tunnel": []
+    "tunnel": [],
 }
+
 
 # Handles player movement
 def move_player():
@@ -99,10 +100,9 @@ def move_player():
         if direction in current_room:
             print(number + " - " + direction.capitalize())
             valid_choices.append(number)
-    direction = input("Choose a direction (enter its number): ").strip()
-    # Checks if the direction actually exists
-    if direction in directions:
-        direction = directions[direction]
+    choice = input("Choose a direction (enter its number): ").strip()
+    if choice in directions:
+        direction = directions[choice]
         if direction in current_room:
             new_room = current_room[direction]
             player.move_to(new_room)
@@ -112,9 +112,22 @@ def move_player():
     else:
         print("Invalid direction.")
 
+
 def display_inventory():
     print("\nInventory:")
     player.inventory.display_inventory()
+
+
+def recommend_healing_item():
+    recommended = player.inventory.recommend_item(player.health)
+    if recommended is None:
+        print("\nNo useful healing item available.")
+    else:
+        print(
+            f"\nRecommended item: {recommended.name} "
+            f"(restores up to {recommended.value} health)"
+        )
+
 
 def pick_up_item():
     available_items = room_items[player.current_room]
@@ -122,23 +135,22 @@ def pick_up_item():
         print("There are no items in this room.")
         return
     print("\nItems in this room:")
-    for index, item in enumerate(available_items, start=1):
-        print(str(index) + " - " + item + ": " + items[item].description)
+    for index, item_name in enumerate(available_items, start=1):
+        print(f"{index} - {item_name}: {items[item_name].description}")
     print("0 - Cancel")
     choice = input("Choose an item by number: ").strip()
-    valid_choices = []
-    for number in range(0, len(available_items) + 1):
-        valid_choices.append(str(number))
+    valid_choices = [str(number) for number in range(0, len(available_items) + 1)]
     if choice in valid_choices:
-        choice = int(choice)
-        if choice == 0:
+        idx = int(choice)
+        if idx == 0:
             return
-        selected_item = available_items[choice - 1]
+        selected_item = available_items[idx - 1]
         player.inventory.add_item(items[selected_item])
         available_items.remove(selected_item)
         print("You picked up the", selected_item + ".")
     else:
         print("Invalid option.")
+
 
 def use_item():
     if player.inventory.count_items() == 0:
@@ -146,20 +158,19 @@ def use_item():
         return
     print("\nItems in your inventory:")
     for index, item in enumerate(player.inventory.items, start=1):
-        print(str(index) + " - " + item.name)
+        print(f"{index} - {item.name} ({item.item_type}, +{item.value})")
     print("0 - Cancel")
     choice = input("Choose an item to use by number: ").strip()
-    valid_choices = []
-    for number in range(0, len(player.inventory.items) + 1):
-        valid_choices.append(str(number))
+    valid_choices = [str(number) for number in range(0, player.inventory.items.__len__() + 1)]
     if choice in valid_choices:
-        choice = int(choice)
-        if choice == 0:
+        idx = int(choice)
+        if idx == 0:
             return
-        item = player.inventory.items[choice - 1]
+        item = player.inventory.items[idx - 1]
     else:
         print("Invalid option.")
         return
+
     if item.item_type == "healing":
         if player.health >= 100:
             print("Your health is already full.")
@@ -176,10 +187,20 @@ def use_item():
         print("You equipped the " + item.name + ".")
         print(f"Your attack damage is now {player.attack_damage}")
 
+
 def item_menu():
     while True:
-        print("\nItem Menu\n1. View inventory\n2. Pick up an item\n3. Use an item\n4. Player Menu\n5. Return to exploration\n6. Save and quit game")
-        choice = input("Choose an option (1-6): ").strip()
+        print(
+            "\nItem Menu\n"
+            "1. View inventory\n"
+            "2. Pick up an item\n"
+            "3. Use an item\n"
+            "4. Player Menu\n"
+            "5. Recommend healing item\n"
+            "6. Return to exploration\n"
+            "7. Save and quit game"
+        )
+        choice = input("Choose an option (1-7): ").strip()
         if choice == "1":
             display_inventory()
         elif choice == "2":
@@ -189,42 +210,49 @@ def item_menu():
         elif choice == "4":
             player_menu()
         elif choice == "5":
-            return False
+            recommend_healing_item()
         elif choice == "6":
+            return False
+        elif choice == "7":
             player.save_to_file(room_items)
             print("Game saved.")
             return True
         else:
             print("Invalid option.")
 
-# The main menu
+
+# The player menu
 def player_menu():
     while True:
         print("\n ------ Player Menu -----")
         print("1. View Player Status")
         print("2. Save game")
         print("3. Load game")
-        print("4. Return to game")
-        option = input("Choose an option (1-4): ").strip()
-        # Displays the player's status
+        print("4. Undo last move")
+        print("5. Return to game")
+        option = input("Choose an option (1-5): ").strip()
         if option == "1":
             player.status()
-        # Saves the game
         elif option == "2":
             player.save_to_file(room_items)
-            print("Game saved succesfully.")
-        # Loads a game
+            print("Game saved successfully.")
         elif option == "3":
             try:
                 player.load_from_file(room_items)
-                print("Game loaded successfully")
+                print("Game loaded successfully.")
             except FileNotFoundError:
-                print("No save file found")
-        # Exits the menu
+                print("No save file found.")
         elif option == "4":
+            previous_room = player.undo_move()
+            if previous_room is None:
+                print("There is no previous move to undo.")
+            else:
+                print("Returned to:", previous_room)
+        elif option == "5":
             break
         else:
-            print("Invalid option")
+            print("Invalid option.")
+
 
 def opening_screen():
     while True:
@@ -250,23 +278,27 @@ def opening_screen():
         else:
             print("Invalid choice")
 
+
 def delete_save():
     try:
         os.remove("player_save.json")
     except FileNotFoundError:
         pass
 
+
 def reset_game():
     delete_save()
     player.health = 100
     player.attack_damage = 5
     player.current_room = "entrance"
+    player.move_history.clear()
     player.inventory.items.clear()
     player.visited_rooms.clear()
     player.visited_rooms.append("entrance")
     room_items["bedroom"] = ["sword"]
     room_items["bathroom"] = ["health_potion"]
     room_items["library"] = ["health_potion"]
+
 
 # Gives the player options after winning or losing
 def end_game_menu():
@@ -293,13 +325,20 @@ def end_game_menu():
         else:
             print("Invalid option.")
 
+
 def main():
     parser = argparse.ArgumentParser(description="Mansion Explorer")
-    parser.add_argument("-l", "--load", action="store_true", help="Load a saved game when starting")
-    parser.add_argument("-s", "--status", action="store_true", help="Display save information")
-    parser.add_argument("-i", "--inventory", action="store_true", help="Display the saved inventory")
+    parser.add_argument(
+        "-l", "--load", action="store_true", help="Load a saved game when starting"
+    )
+    parser.add_argument(
+        "-s", "--status", action="store_true", help="Display save information"
+    )
+    parser.add_argument(
+        "-i", "--inventory", action="store_true", help="Display the saved inventory"
+    )
     args = parser.parse_args()
-    # Displays status
+
     if args.status:
         try:
             player.load_from_file(room_items)
@@ -307,6 +346,7 @@ def main():
         except FileNotFoundError:
             print("No save found")
         return
+
     if args.inventory:
         try:
             player.load_from_file(room_items)
@@ -314,31 +354,35 @@ def main():
         except FileNotFoundError:
             print("No save found")
         return
+
     if args.load:
         try:
             player.load_from_file(room_items)
-            print("Game loaded sucessfully.")
+            print("Game loaded successfully.")
             game_started = True
         except FileNotFoundError:
             print("No save found, creating a new game.")
             game_started = opening_screen()
     else:
         game_started = opening_screen()
+
     if not game_started:
         return
+
     game_on = True
     while game_on:
-        if player.current_room == "office" or player.current_room == "dark_room":
+        if player.current_room in ("office", "dark_room"):
             print("\nYou were caught out by a sudden trap. You lose.")
             game_on = end_game_menu()
         elif player.current_room == "tunnel":
-            print("You escaped, congratulations!")
+            print("\nYou escaped, congratulations!")
             game_on = end_game_menu()
         else:
             move_player()
-            if player.current_room not in ["office", "dark_room", "tunnel"]:
+            if player.current_room not in ("office", "dark_room", "tunnel"):
                 if item_menu():
                     game_on = False
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()

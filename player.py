@@ -1,11 +1,20 @@
 import json
 from inventory import Inventory
 
+
 # Player class that stores all player related data
 class Player:
-    def __init__(self, health = 100, attack_damage = 5, current_room = "entrance", visited_rooms = None, inventory = None):
+    def __init__(
+        self,
+        health=100,
+        attack_damage=5,
+        current_room="entrance",
+        visited_rooms=None,
+        inventory=None,
+    ):
         self.health = health
         self.attack_damage = attack_damage
+        self.move_history = []
 
         # Checks inventory and provides it with the according values
         if inventory is not None:
@@ -29,13 +38,14 @@ class Player:
             "current_room": self.current_room,
             "inventory": self.inventory.to_dict(),
             "visited_rooms": self.visited_rooms,
+            "move_history": self.move_history,
         }
 
     def save_to_file(self, room_items):
         save_data = self.to_dict()
         save_data["room_items"] = room_items
         with open("player_save.json", "w") as file:
-            json.dump(save_data, file)
+            json.dump(save_data, file, indent=2)
 
     def load_from_file(self, room_items):
         with open("player_save.json", "r") as file:
@@ -46,10 +56,11 @@ class Player:
         self.inventory = Inventory()
         self.inventory.from_dict(data["inventory"])
         self.visited_rooms = data["visited_rooms"]
+        self.move_history = data.get("move_history", [])
         if "room_items" in data:
             for room in room_items:
                 if room in data["room_items"]:
-                    room_items[room] = data["room_items"][room]
+                    room_items[room] = list(data["room_items"][room])
 
     # Applies the damage to the player
     def take_damage(self, damage):
@@ -64,21 +75,33 @@ class Player:
         return self.health > 0
 
     # Checks if a certain room has already been visited
-    def has_visited_room(self, room_name, index = 0):
+    def has_visited_room(self, room_name, index=0):
         if index >= len(self.visited_rooms):
             return False
         if self.visited_rooms[index] == room_name:
             return True
         return self.has_visited_room(room_name, index + 1)
 
-    # Informs the user if they have visited a room before
+    # Moves to a new room and pushes the previous room onto move_history
     def move_to(self, new_room):
         already_visited = self.has_visited_room(new_room)
+        self.move_history.append(self.current_room)
         self.current_room = new_room
+
         if already_visited:
-            print(f"You have visited this room before")
+            print("You have visited this room before.")
         else:
             self.visited_rooms.append(new_room)
+
+    def undo_move(self):
+        # Cannot undo if the stack is empty
+        if len(self.move_history) == 0:
+            return None
+
+        # Pop the most recent room from the stack and return it
+        previous_room = self.move_history.pop()
+        self.current_room = previous_room
+        return previous_room
 
     # Prints the player's status
     def status(self):
