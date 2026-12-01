@@ -1,15 +1,19 @@
 from item import Item
+from item_history import ItemHistory
 
 class Inventory:
-    def __init__(self, items=None):
+    def __init__(self, items = None):
         if items is not None:
             self.items = items
         else:
             self.items = []
+        self.item_history = ItemHistory()
 
     # Adds an item to the inventory
-    def add_item(self, item):
+    def add_item(self, item, record_history = True):
         self.items.append(item)
+        if record_history:
+            self.item_history.push(item)
 
     # Removes an item from the inventory
     def remove_item(self, item):
@@ -63,7 +67,7 @@ class Inventory:
         inventory_data = []
         for item in self.items:
             inventory_data.append(item.to_dict())
-        return {"items": inventory_data}
+        return {"items": inventory_data, "history": self.item_history.to_dict()}
 
     # Loads inventory data from a dictionary
     def from_dict(self, data):
@@ -72,3 +76,8 @@ class Inventory:
             item = Item("", "", "", 0)
             item.from_dict(item_data)
             self.items.append(item)
+        self.item_history.from_dict(data.get("history", data.get("items", [])))
+
+    # Displays the player's item pickup history
+    def display_item_history(self):
+        self.item_history.display_history()

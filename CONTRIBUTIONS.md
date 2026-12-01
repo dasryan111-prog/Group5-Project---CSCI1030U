@@ -80,7 +80,7 @@ Worked example:
 | Student | Data structure | Algorithm strategy | Sockets | Concurrency |
 |---------|----------------|--------------------|---------|-------------|
 |Ryan Das |    34623f7     |      34623f7       |34623f7  | 34623f7     |
-| <name>  |                |                    |         |             |
+|Murtaza Mahmood|                |                    |         |             |
 | <name>  |                |                    |         |             |
 | <name>  |                |                    |         |             |
 | <name>  |                |                    |         |             |

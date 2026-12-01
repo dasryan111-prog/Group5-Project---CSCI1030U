@@ -11,8 +11,10 @@ class Player:
         current_room="entrance",
         visited_rooms=None,
         inventory=None,
+        max_health=100
     ):
         self.health = health
+        self.max_health = max_health
         self.attack_damage = attack_damage
         self.move_history = []
 
@@ -34,6 +36,7 @@ class Player:
     def to_dict(self):
         return {
             "health": self.health,
+            "max_health": self.max_health,
             "attack_damage": self.attack_damage,
             "current_room": self.current_room,
             "inventory": self.inventory.to_dict(),
@@ -51,6 +54,7 @@ class Player:
         with open("player_save.json", "r") as file:
             data = json.load(file)
         self.health = data["health"]
+        self.max_health = data.get("max_health", 100)
         self.attack_damage = data["attack_damage"]
         self.current_room = data["current_room"]
         self.inventory = Inventory()
@@ -106,7 +110,7 @@ class Player:
     # Prints the player's status
     def status(self):
         print("\nPlayer Status")
-        print(f"Health: {self.health}")
+        print(f"Health: {self.health}/{self.max_health}")
         print(f"Attack damage: {self.attack_damage}")
         print(f"Current room: {self.current_room}")
         print(f"Rooms visited: {self.visited_rooms}")

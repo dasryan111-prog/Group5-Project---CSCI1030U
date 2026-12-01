@@ -1,8 +1,10 @@
-# <your project name>
+# <Mansion Explorer>
 
 ## The application
 
-<This project is a turned based mansion exploration game, in which the player attempts to escape the mansion and collect its loot while fending off enemies. Every turn the player will choose which direction in the mansion they wish to move to, attempting to escape.>
+Mansion Explorer is a turn-based text adventure game where players explore a mansion, collect items, and attempt to reach the exit while avoiding traps. Players can use items such as health potions, swords, and talismans to improve their stats.
+
+The game supports single-player and multiplayer modes. Multiplayer allows players to explore a shared mansion, trade items, and communicate through chat. Other features include saving and loading, item pickup history, and a greedy algorithm that recommends useful healing items.
 
 ## The team
 
@@ -23,15 +25,42 @@ Note:  Be sure to [add all of the group members to as collaborators on this repo
 
 ## Running it
 
+
+Single-player:
 ```
 python main.py
 ```
 
+Optional single-player commands:
+```
+python main.py -l
+python main.py -s
+python main.py -i
+```
+-l loads a saved game, -s displays saved player status, and -i displays the saved inventory.
+
+Multiplayer:
+1. Start the server in the first terminal:
+```
+python server.py
+```
+2. Open another terminal for each player and run:
+```
+python client.py
+```
+Keep the server running while players are connected.
+
+
 ## Design
 
-<Leave this until Milestone 3. Then add, in about a page: how the pieces fit together
-(server, client, engine, storage), and a short **Big-O note** for the algorithm your team
-implemented - what it does, its complexity, and why that is fast enough here.>
+Mansion Explorer separates its game logic, player data, item management, and networking into different files.
+
+In single-player mode, main.py manages the game loop, menus, movement, and item interactions. The mansions rooms and connections are stored in dictionaries. player.py contains the Player class, which stores player stats, location, inventory, and movement history. item.py, inventory.py, and item_history.py handle items, inventory management, and the pickup history stack. Player progress and room items are saved and loaded using JSON files.
+
+In multiplayer mode, client.py handles player input and displays information, while server.py manages connected players and the shared game world. They communicate using TCP sockets and JSON messages. An asyncio.Lock protects shared game data from conflicting actions, such as multiple players trying to pick up the same item. The server also manages chat and pending trades.
+
+Big-O analysis
+The greedy healing recommendation algorithm in inventory.py checks each inventory item once and selects the healing item that provides the most useful health. It considers the players missing health and excludes Mystery Potions because their healing amount is random. With (n) inventory items, its time complexity is O(n) because it makes one pass through the inventory. Its auxiliary space complexity is O(1) because it only stores the current best item and a few variables. This is efficient for the games relatively small inventory. The item pickup history also uses a stack: adding an item takes O(1) time, while displaying the full history takes O(n) time.
 
 ## Required Files
 

@@ -1,14 +1,10 @@
 import argparse
 import os
+import random
 from player import Player
 from item import Item
 
 player = Player()
-
-"""
-Entry point for the group project.
-`python main.py` runs the single-player Mansion Explorer game.
-"""
 
 # Rooms
 rooms = {
@@ -68,39 +64,41 @@ rooms = {
 }
 
 items = {
-    "health_potion": Item("health_potion", "Restores 25 health.", "healing", 25),
-    "sword": Item("sword", "A sharp sword that increases damage.", "weapon", 5),
+    "small_health_potion": Item("Small Health Potion", "Restores 10 health.", "healing", 10),
+    "health_potion": Item("Health Potion", "Restores 25 health.", "healing", 25),
+    "greater_health_potion": Item("Greater Health Potion", "Restores 50 health.", "healing", 50),
+    "mystery_potion": Item("Mystery Potion", "Randomly restores 10 to 50 health.", "random_healing", 0),
+    "sword": Item("Sword", "A sharp sword that increases damage.", "weapon", 5),
+    "attack_talisman": Item("Attack Talisman", "Increases attack damage by 10.", "weapon", 10),
+    "health_talisman": Item("Health Talisman", "Increases maximum health by 25.", "max_health", 25),
 }
 
 room_items = {
     "entrance": [],
     "foyer": [],
-    "lounge": [],
-    "kitchen": [],
-    "bedroom": ["sword"],
-    "bathroom": ["health_potion"],
-    "dining_room": [],
-    "closet": [],
+    "lounge": ["health_potion", "attack_talisman"],
+    "kitchen": ["small_health_potion", "mystery_potion"],
+    "bedroom": ["sword", "small_health_potion"],
+    "bathroom": ["greater_health_potion", "mystery_potion"],
+    "dining_room": ["attack_talisman"],
+    "closet": ["small_health_potion", "sword"],
     "dark_room": [],
-    "library": ["health_potion"],
-    "theatre": [],
+    "library": ["health_potion", "greater_health_potion"],
+    "theatre": ["mystery_potion", "health_talisman"],
     "office": [],
     "tunnel": [],
 }
-
 
 # Handles player movement
 def move_player():
     current_room = rooms[player.current_room]
     print("\nCurrent room:", player.current_room)
     print("Available Directions:")
-    directions = {"1": "north", "2": "south", "3": "east", "4": "west"}
-    valid_choices = []
-    for number, direction in directions.items():
+    directions = {"N": "north", "E": "east", "S": "south", "W": "west"}
+    for letter, direction in directions.items():
         if direction in current_room:
-            print(number + " - " + direction.capitalize())
-            valid_choices.append(number)
-    choice = input("Choose a direction (enter its number): ").strip()
+            print(letter + " - " + direction.capitalize())
+    choice = input("Choose a direction (N/E/S/W): ").strip().upper()
     if choice in directions:
         direction = directions[choice]
         if direction in current_room:
@@ -112,14 +110,16 @@ def move_player():
     else:
         print("Invalid direction.")
 
-
 def display_inventory():
     print("\nInventory:")
     player.inventory.display_inventory()
 
+def display_item_history():
+    print("\nItem Pickup History:")
+    player.inventory.display_item_history()
 
 def recommend_healing_item():
-    recommended = player.inventory.recommend_item(player.health)
+    recommended = player.inventory.recommend_item(player.health, player.max_health)
     if recommended is None:
         print("\nNo useful healing item available.")
     else:
@@ -127,7 +127,6 @@ def recommend_healing_item():
             f"\nRecommended item: {recommended.name} "
             f"(restores up to {recommended.value} health)"
         )
-
 
 def pick_up_item():
     available_items = room_items[player.current_room]
@@ -151,7 +150,6 @@ def pick_up_item():
     else:
         print("Invalid option.")
 
-
 def use_item():
     if player.inventory.count_items() == 0:
         print("\nYour inventory is empty.")
@@ -170,23 +168,33 @@ def use_item():
     else:
         print("Invalid option.")
         return
-
-    if item.item_type == "healing":
-        if player.health >= 100:
+    if item.item_type == "healing" or item.item_type == "random_healing":
+        if player.health >= player.max_health:
             print("Your health is already full.")
             return
-        player.heal(item.value)
-        if player.health > 100:
-            player.health = 100
+        previous_health = player.health
+        if item.item_type == "random_healing":
+            healing_amount = random.randint(10, 50)
+        else:
+            healing_amount = item.value
+        player.heal(healing_amount)
+        if player.health > player.max_health:
+            player.health = player.max_health
+        actual_healing = player.health - previous_health
         player.inventory.remove_item(item)
         print("You used the " + item.name + ".")
-        print(f"Your health is now {player.health}")
+        print(f"You restored {actual_healing} health.")
+        print(f"Your health is now {player.health}/{player.max_health}")
     elif item.item_type == "weapon":
         player.attack_damage += item.value
         player.inventory.remove_item(item)
         print("You equipped the " + item.name + ".")
         print(f"Your attack damage is now {player.attack_damage}")
-
+    elif item.item_type == "max_health":
+        player.max_health += item.value
+        player.inventory.remove_item(item)
+        print("You used the " + item.name + ".")
+        print(f"Your maximum health is now {player.max_health}")
 
 def item_menu():
     while True:
@@ -197,10 +205,11 @@ def item_menu():
             "3. Use an item\n"
             "4. Player Menu\n"
             "5. Recommend healing item\n"
-            "6. Return to exploration\n"
-            "7. Save and quit game"
+            "6. View item pickup history\n"
+            "7. Return to exploration\n"
+            "8. Save and quit game"
         )
-        choice = input("Choose an option (1-7): ").strip()
+        choice = input("Choose an option (1-8): ").strip()
         if choice == "1":
             display_inventory()
         elif choice == "2":
@@ -212,14 +221,15 @@ def item_menu():
         elif choice == "5":
             recommend_healing_item()
         elif choice == "6":
-            return False
+            display_item_history()
         elif choice == "7":
+            return False
+        elif choice == "8":
             player.save_to_file(room_items)
             print("Game saved.")
             return True
         else:
             print("Invalid option.")
-
 
 # The player menu
 def player_menu():
@@ -253,7 +263,6 @@ def player_menu():
         else:
             print("Invalid option.")
 
-
 def opening_screen():
     while True:
         print("\nMansion Explorer\n")
@@ -278,27 +287,39 @@ def opening_screen():
         else:
             print("Invalid choice")
 
-
 def delete_save():
     try:
         os.remove("player_save.json")
     except FileNotFoundError:
         pass
 
-
 def reset_game():
     delete_save()
     player.health = 100
+    player.max_health = 100
     player.attack_damage = 5
     player.current_room = "entrance"
     player.move_history.clear()
     player.inventory.items.clear()
+    player.inventory.item_history.items.clear()
     player.visited_rooms.clear()
     player.visited_rooms.append("entrance")
-    room_items["bedroom"] = ["sword"]
-    room_items["bathroom"] = ["health_potion"]
-    room_items["library"] = ["health_potion"]
-
+    room_items.clear()
+    room_items.update({
+        "entrance": [],
+        "foyer": [],
+        "lounge": ["health_potion", "attack_talisman"],
+        "kitchen": ["small_health_potion", "mystery_potion"],
+        "bedroom": ["sword", "small_health_potion"],
+        "bathroom": ["greater_health_potion", "mystery_potion"],
+        "dining_room": ["attack_talisman"],
+        "closet": ["small_health_potion", "sword"],
+        "dark_room": [],
+        "library": ["health_potion", "greater_health_potion"],
+        "theatre": ["mystery_potion", "health_talisman"],
+        "office": [],
+        "tunnel": [],
+    })
 
 # Gives the player options after winning or losing
 def end_game_menu():
@@ -325,7 +346,6 @@ def end_game_menu():
         else:
             print("Invalid option.")
 
-
 def main():
     parser = argparse.ArgumentParser(description="Mansion Explorer")
     parser.add_argument(
@@ -338,7 +358,6 @@ def main():
         "-i", "--inventory", action="store_true", help="Display the saved inventory"
     )
     args = parser.parse_args()
-
     if args.status:
         try:
             player.load_from_file(room_items)
@@ -346,7 +365,6 @@ def main():
         except FileNotFoundError:
             print("No save found")
         return
-
     if args.inventory:
         try:
             player.load_from_file(room_items)
@@ -354,7 +372,6 @@ def main():
         except FileNotFoundError:
             print("No save found")
         return
-
     if args.load:
         try:
             player.load_from_file(room_items)
@@ -365,10 +382,8 @@ def main():
             game_started = opening_screen()
     else:
         game_started = opening_screen()
-
     if not game_started:
         return
-
     game_on = True
     while game_on:
         if player.current_room in ("office", "dark_room"):
@@ -382,7 +397,6 @@ def main():
             if player.current_room not in ("office", "dark_room", "tunnel"):
                 if item_menu():
                     game_on = False
-
 
 if __name__ == "__main__":
     main()
