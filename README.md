@@ -59,7 +59,9 @@ In single-player mode, main.py manages the game loop, menus, movement, and item 
 
 In multiplayer mode, client.py handles player input and displays information, while server.py manages connected players and the shared game world. They communicate using TCP sockets and JSON messages. An asyncio.Lock protects shared game data from conflicting actions, such as multiple players trying to pick up the same item. The server also manages chat and pending trades.
 
+
 Big-O analysis
+
 The greedy healing recommendation algorithm in inventory.py checks each inventory item once and selects the healing item that provides the most useful health. It considers the players missing health and excludes Mystery Potions because their healing amount is random. With (n) inventory items, its time complexity is O(n) because it makes one pass through the inventory. Its auxiliary space complexity is O(1) because it only stores the current best item and a few variables. This is efficient for the games relatively small inventory. The item pickup history also uses a stack: adding an item takes O(1) time, while displaying the full history takes O(n) time.
 
 ## Required Files
