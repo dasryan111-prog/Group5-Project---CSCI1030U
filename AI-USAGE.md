@@ -91,7 +91,7 @@ changed and how you tested it.
 
 | Student | AI tool(s) used | Used it for | Generated code? Where, and how you verified it |
 |---------|-----------------|-------------|-----------------------------------------------|
-|Murtaza Mahmood|ChatGPT|Altering code|In client.py, to allow for single letter inputs for movement and displaying available directions of movement.|
+|Murtaza Mahmood|ChatGPT|Altering code and checking for errors|In client.py, to allow for single letter inputs for movement and displaying available directions of movement. Provided the code and had it check for any possible sources of errors.|
 | <name>  |                 |             |                                               |
 | <name>  |                 |             |                                               |
 | <name>  |                 |             |                                               |
